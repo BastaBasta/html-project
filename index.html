@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interaktywna Plansza</title>
+    <style>
+        body {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #4caf50 0%, #2e7d32 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: #2d5016;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 90vw;
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        h1 {
+            color: #f5f5dc;
+            margin-bottom: 30px;
+            font-size: 2rem;
+        }
+
+        .input-group {
+            margin: 30px 0;
+            color: #f5f5dc;
+        }
+
+        input[type="number"] {
+            padding: 15px 20px;
+            font-size: 1.2rem;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            width: 280px;
+            text-align: center;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: #8bc34a;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-top: 20px;
+        }
+
+        .btn:hover {
+            background: #7cb342;
+        }
+
+        .error {
+            color: #e74c3c;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        .board-container {
+            background: #2d5016;
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+            width: 90vw;
+            max-width: 1200px;
+            height: 67.5vw;
+            max-height: 900px;
+            aspect-ratio: 4/3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .board {
+            display: grid;
+            gap: 6px;
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            justify-content: center;
+            align-content: center;
+        }
+
+        .field {
+            background: #2d5016;
+            border: 2px solid #1b3009;
+            border-radius: 6px;
+            padding: 4px;
+            font-weight: bold;
+            color: #f5f5dc;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            box-sizing: border-box;
+            width: 70px;
+            height: 70px;
+        }
+
+        .field:hover {
+            background: #3a6b1e;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .field.interactive {
+            background: #8bc34a;
+            color: #1b5e20;
+            border-color: #689f38;
+        }
+
+        .field.interactive:hover {
+            background: #9ccc65;
+            border-color: #7cb342;
+        }
+
+        .start-field {
+            background: #27ae60;
+            color: white;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .end-field {
+            background: #e74c3c;
+            color: white;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .tooltip {
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            white-space: pre-line;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            min-width: 200px;
+            max-width: 300px;
+        }
+
+        .field:hover .tooltip {
+            opacity: 1;
+        }
+
+        .task-field {
+            background: #1b5e20 !important;
+            color: #f5f5dc !important;
+        }
+
+        .task-field:hover {
+            background: #2e7d32 !important;
+        }
+
+        .task-input {
+            position: absolute;
+            top: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            border: 2px solid #3498db;
+            border-radius: 5px;
+            padding: 8px;
+            font-size: 0.8rem;
+            width: 150px;
+            z-index: 1000;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+        }
+
+        .back-btn {
+            background: #8bc34a;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-top: 20px;
+        }
+
+        .back-btn:hover {
+            background: #7cb342;
+        }
+
+        .game-area {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+            justify-content: center;
+            width: 100%;
+            position: relative;
+        }
+
+        .dice-container {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            z-index: 300;
+        }
+
+        .dice {
+            width: 80px;
+            height: 80px;
+            position: relative;
+            transform-style: preserve-3d;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        .dice:hover {
+            transform: scale(1.05);
+        }
+
+        .dice.rolling {
+            cursor: not-allowed;
+        }
+
+        .dice-face {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            background: #f8f9fa;
+            border: 3px solid #333;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: bold;
+            color: #333;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        .dice-face.front { transform: rotateY(0deg) translateZ(40px); }
+        .dice-face.back { transform: rotateY(180deg) translateZ(40px); }
+        .dice-face.right { transform: rotateY(90deg) translateZ(40px); }
+        .dice-face.left { transform: rotateY(-90deg) translateZ(40px); }
+        .dice-face.top { transform: rotateX(90deg) translateZ(40px); }
+        .dice-face.bottom { transform: rotateX(-90deg) translateZ(40px); }
+
+        .dice-dot {
+            width: 12px;
+            height: 12px;
+            background: #333;
+            border-radius: 50%;
+            position: absolute;
+        }
+
+        /* Pozycje kropek dla każdej ściany */
+        .dice-face.one .dice-dot { top: 50%; left: 50%; transform: translate(-50%, -50%); }
+
+        .dice-face.two .dice-dot:nth-child(1) { top: 25%; left: 25%; }
+        .dice-face.two .dice-dot:nth-child(2) { bottom: 25%; right: 25%; }
+
+        .dice-face.three .dice-dot:nth-child(1) { top: 25%; left: 25%; }
+        .dice-face.three .dice-dot:nth-child(2) { top: 50%; left: 50%; transform: translate(-50%, -50%); }
+        .dice-face.three .dice-dot:nth-child(3) { bottom: 25%; right: 25%; }
+
+        .dice-face.four .dice-dot:nth-child(1) { top: 25%; left: 25%; }
+        .dice-face.four .dice-dot:nth-child(2) { top: 25%; right: 25%; }
+        .dice-face.four .dice-dot:nth-child(3) { bottom: 25%; left: 25%; }
+        .dice-face.four .dice-dot:nth-child(4) { bottom: 25%; right: 25%; }
+
+        .dice-face.five .dice-dot:nth-child(1) { top: 25%; left: 25%; }
+        .dice-face.five .dice-dot:nth-child(2) { top: 25%; right: 25%; }
+        .dice-face.five .dice-dot:nth-child(3) { top: 50%; left: 50%; transform: translate(-50%, -50%); }
+        .dice-face.five .dice-dot:nth-child(4) { bottom: 25%; left: 25%; }
+        .dice-face.five .dice-dot:nth-child(5) { bottom: 25%; right: 25%; }
+
+        .dice-face.six .dice-dot:nth-child(1) { top: 20%; left: 25%; }
+        .dice-face.six .dice-dot:nth-child(2) { top: 20%; right: 25%; }
+        .dice-face.six .dice-dot:nth-child(3) { top: 42.5%; left: 25%; }
+        .dice-face.six .dice-dot:nth-child(4) { top: 42.5%; right: 25%; }
+        .dice-face.six .dice-dot:nth-child(5) { top: 65%; left: 25%; }
+        .dice-face.six .dice-dot:nth-child(6) { top: 65%; right: 25%; }
+
+        .special-dice-container {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 300;
+        }
+
+        .special-dice {
+            width: 80px;
+            height: 80px;
+            position: relative;
+            transform-style: preserve-3d;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        .special-dice:hover {
+            transform: scale(1.05);
+        }
+
+        .special-dice.rolling {
+            cursor: not-allowed;
+        }
+
+        .special-dice .dice-face {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            background: #ff6b6b;
+            border: 3px solid #333;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: white;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        .special-dice-tooltip {
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            white-space: normal;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            margin-bottom: 10px;
+            font-size: 0.85rem;
+            min-width: 280px;
+            max-width: 320px;
+            text-align: center;
+            z-index: 1000;
+            line-height: 1.3;
+        }
+
+        .special-dice-container:hover .special-dice-tooltip {
+            opacity: 1;
+        }
+
+
+
+        .pieces-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 20px;
+            background: rgba(45, 80, 22, 0.8);
+            border-radius: 15px;
+            min-width: 80px;
+        }
+
+        .piece {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: grab;
+            border: 3px solid white;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            transition: transform 0.2s;
+            position: relative;
+            z-index: 100;
+        }
+
+        .piece:hover {
+            transform: scale(1.1);
+        }
+
+        .piece.dragging {
+            cursor: grabbing;
+            transform: scale(1.2);
+            z-index: 1000;
+        }
+
+        .piece-on-field {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 2px solid white;
+            z-index: 200;
+            cursor: grab;
+            transition: transform 0.2s;
+        }
+
+        .piece-on-field:hover {
+            transform: translate(-50%, -50%) scale(1.1);
+        }
+
+        .piece-on-field.dragging {
+            cursor: grabbing;
+            transform: translate(-50%, -50%) scale(1.2);
+            z-index: 1000;
+        }
+
+        .fireworks {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        .firework {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            animation: firework 1s ease-out forwards;
+        }
+
+        .confetti {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            animation: confetti 3s ease-out forwards;
+        }
+
+        @keyframes firework {
+            0% {
+                transform: translateY(0) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-200px) scale(0);
+                opacity: 0;
+            }
+        }
+
+        @keyframes confetti {
+            0% {
+                transform: translateY(0) rotateZ(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(300px) rotateZ(720deg);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Ekran wprowadzania liczby pól -->
+        <div class="screen active" id="inputScreen">
+            <h1>Ustawienia Planszy</h1>
+            <div class="input-group">
+                <label for="fieldCount">Liczba pól:</label><br>
+                <input type="number" id="fieldCount" min="10" max="68" placeholder="Wprowadź liczbę (10-68)">
+            </div>
+            <button class="btn" onclick="createBoard()">Stwórz Planszę</button>
+            <div class="error" id="error"></div>
+        </div>
+
+        <!-- Ekran z planszą -->
+        <div class="screen" id="boardScreen">
+            <button class="back-btn" onclick="goBack()">← Powrót do ustawień</button>
+            <div class="game-area">
+                <div class="pieces-container" id="piecesContainer">
+                    <!-- Pionki będą dodane przez JavaScript -->
+                </div>
+                <div class="board-container">
+                    <div class="board" id="gameBoard"></div>
+                </div>
+                
+                <!-- Kostka do gry -->
+                <div class="dice-container">
+                    <div class="dice" id="dice" onclick="rollDice()">
+                        <div class="dice-face front one">
+                            <div class="dice-dot"></div>
+                        </div>
+                        <div class="dice-face back six">
+                            <div class="dice-dot"></div>
+                            <div class="dice-dot"></div>
+                            <div class="dice-dot"></div>
+                            <div class="dice-dot"></div>
+                            <div class="dice-dot"></div>
+                            <div class="dice-dot"></div>
+                        </div>
+                        <div class="dice-face right two">
+                            <div class="dice-dot"></div>
+                            <div class="dice-dot"></div>
+                        </div>
+                        <div class="dice-face left five">
+                            <div class="dice-dot"></div>
+                            <div class="dice-dot"></div>
+                            <div class="dice-dot"></div>
+                            <div class="dice-dot"></div>
+                            <div class="dice-dot"></div>
+                        </div>
+                        <div class="dice-face top three">
+                            <div class="dice-dot"></div>
+                            <div class="dice-dot"></div>
+                            <div class="dice-dot"></div>
+                        </div>
+                        <div class="dice-face bottom four">
+                            <div class="dice-dot"></div>
+                            <div class="dice-dot"></div>
+                            <div class="dice-dot"></div>
+                            <div class="dice-dot"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Druga kostka specjalna -->
+                <div class="special-dice-container">
+                    <div class="special-dice" id="specialDice" onclick="rollSpecialDice()">
+                        <div class="dice-face front">1</div>
+                        <div class="dice-face back">6</div>
+                        <div class="dice-face right">2</div>
+                        <div class="dice-face left">5</div>
+                        <div class="dice-face top">3</div>
+                        <div class="dice-face bottom">4</div>
+                    </div>
+                    <div class="special-dice-tooltip" id="specialDiceTooltip">Kliknij mnie!</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Kontener na fajerwerki -->
+        <div class="fireworks" id="fireworks"></div>
+    </div>
+
+    <script>
+        function createBoard() {
+            const fieldCount = parseInt(document.getElementById('fieldCount').value);
+            const errorDiv = document.getElementById('error');
+            
+            if (!fieldCount || fieldCount < 10 || fieldCount > 68) {
+                errorDiv.textContent = 'Wprowadź liczbę od 10 do 68';
+                return;
+            }
+            
+            errorDiv.textContent = '';
+            generateZBoard(fieldCount);
+            createGamePieces();
+            
+            // Przełącz na ekran planszy
+            document.getElementById('inputScreen').classList.remove('active');
+            document.getElementById('boardScreen').classList.add('active');
+        }
+
+        // Kolory pionków
+        const pieceColors = [
+            '#FFFFFF', '#000000', '#4CAF50', '#2196F3', '#FFEB3B',
+            '#F44336', '#FF9800', '#9C27B0', '#FFC0CB', '#8D6E63'
+        ];
+
+        // Przechowywanie pozycji pionków
+        const piecePositions = new Map();
+
+        function createGamePieces() {
+            const container = document.getElementById('piecesContainer');
+            container.innerHTML = '';
+            
+            // Dodaj obsługę drop do kontenera pionków
+            container.addEventListener('dragover', handlePiecesContainerDragOver);
+            container.addEventListener('drop', handlePiecesContainerDrop);
+            
+            for (let i = 0; i < 10; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'piece';
+                piece.style.backgroundColor = pieceColors[i];
+                piece.id = `piece-${i}`;
+                piece.draggable = true;
+                
+                // Obsługa przeciągania
+                piece.addEventListener('dragstart', handleDragStart);
+                piece.addEventListener('dragend', handleDragEnd);
+                
+                container.appendChild(piece);
+            }
+        }
+
+        let draggedPiece = null;
+
+        function handleDragStart(e) {
+            draggedPiece = e.target;
+            e.target.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function handleDragEnd(e) {
+            e.target.classList.remove('dragging');
+            draggedPiece = null;
+        }
+
+        function generateZBoard(fieldCount) {
+            const board = document.getElementById('gameBoard');
+            board.innerHTML = '';
+            
+            // Oblicz wymiary siatki - dla układu Z potrzebujemy prostokąta
+            const totalFields = fieldCount + 2; // +2 dla START i KONIEC
+            
+            // Dostosuj odstępy w zależności od liczby pól
+            let gap;
+            if (fieldCount >= 41 && fieldCount <= 68) {
+                gap = 0; // Bez odstępów dla 41-68 pól
+            } else if (fieldCount >= 40) {
+                gap = 3; // Blisko dla 40+ pól
+            } else {
+                gap = 6; // Normalny odstęp dla mniejszych plansz
+            }
+            board.style.gap = gap + 'px';
+            
+            // Specjalny układ dla plansz 41-68 pól
+            if (fieldCount >= 41 && fieldCount <= 68) {
+                generateRowBasedBoard(fieldCount, board);
+                return;
+            }
+            
+            // Oblicz optymalne wymiary siatki z uwzględnieniem proporcji 4:3 planszy
+            // Maksymalne wymiary przy polach 70x70px + gap
+            const fieldSize = 70 + gap;
+            const maxCols = Math.floor((1200 - 40) / fieldSize);
+            let maxRows = Math.floor((900 - 40) / fieldSize);
+            
+            let cols, rows;
+            
+            // Znajdź najlepsze wymiary, preferując szerokość (efekt Z)
+            if (totalFields <= maxCols) {
+                // Wszystkie pola w jednym rzędzie
+                cols = totalFields;
+                rows = 1;
+            } else {
+                // Oblicz optymalne wymiary z preferencją dla szerokości
+                const ratio = 4/3; // Proporcje planszy
+                cols = Math.min(maxCols, Math.ceil(Math.sqrt(totalFields * ratio)));
+                rows = Math.ceil(totalFields / cols);
+                
+                // Jeśli przekraczamy maksymalną wysokość, zwiększ szerokość
+                while (rows > maxRows && cols < maxCols) {
+                    cols++;
+                    rows = Math.ceil(totalFields / cols);
+                }
+                
+                // Upewnij się, że mamy wystarczająco miejsca
+                while (cols * rows < totalFields) {
+                    if (cols < maxCols) {
+                        cols++;
+                    } else {
+                        rows++;
+                    }
+                }
+            }
+            
+            // Ustaw siatkę CSS
+            board.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+            board.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+            
+            // Generuj ścieżkę w kształcie Z
+            const path = generateZPath(rows, cols, totalFields);
+            
+            // Stwórz wszystkie pola siatki
+            for (let i = 0; i < rows * cols; i++) {
+                const field = document.createElement('div');
+                field.className = 'field';
+                
+                const pathIndex = path.indexOf(i);
+                if (pathIndex !== -1) {
+                    if (pathIndex === 0) {
+                        // Pole START
+                        field.className += ' start-field';
+                        field.textContent = 'START';
+                        // Dodaj obsługę drop dla pola START
+                        field.addEventListener('dragover', handleDragOver);
+                        field.addEventListener('drop', (e) => handleDrop(e, pathIndex, field));
+                    } else if (pathIndex === totalFields - 1) {
+                        // Pole KONIEC
+                        field.className += ' end-field';
+                        field.textContent = 'KONIEC';
+                        // Dodaj obsługę drop dla pola KONIEC
+                        field.addEventListener('dragover', handleDragOver);
+                        field.addEventListener('drop', (e) => handleDrop(e, pathIndex, field));
+                    } else {
+                        // Pole numerowane
+                        field.className += ' interactive';
+                        field.textContent = pathIndex;
+                        
+                        // Co drugie pole to pole zadania
+                        if (pathIndex % 2 === 0) {
+                            field.classList.add('task-field');
+                            field.onclick = () => handleTaskField(pathIndex, field);
+                            
+                            // Dodaj tooltip dla pola zadania
+                            const tooltip = document.createElement('div');
+                            tooltip.className = 'tooltip';
+                            tooltip.textContent = 'Zadanie:\n(kliknij aby dodać)';
+                            field.appendChild(tooltip);
+                        } else {
+                            field.onclick = () => fieldClick(pathIndex);
+                        }
+                        
+                        // Dodaj obsługę drop dla wszystkich pól
+                        field.addEventListener('dragover', handleDragOver);
+                        field.addEventListener('drop', (e) => handleDrop(e, pathIndex, field));
+                    }
+                } else {
+                    // Puste pole
+                    field.style.visibility = 'hidden';
+                }
+                
+                board.appendChild(field);
+            }
+        }
+
+        function generateRowBasedBoard(fieldCount, board) {
+            // Dla plansz 41-68: START, pola 1-9, 10-19, 20-29, 30-39, 40-49, 50-59, 60-68, KONIEC
+            const totalFields = fieldCount + 2;
+            
+            // Oblicz liczbę kolumn (maksymalnie 10 dla rzędów numerowanych)
+            const cols = 10;
+            const rows = 9; // START + 7 rzędów po 10 + rząd z pozostałymi + KONIEC
+            
+            board.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+            board.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+            
+            // Stwórz mapę pozycji dla każdego pola
+            const fieldPositions = new Map();
+            
+            // START w pierwszym rzędzie, pierwsza pozycja
+            fieldPositions.set(0, 0);
+            
+            // Pola 1-9 w pierwszym rzędzie
+            for (let i = 1; i <= 9; i++) {
+                fieldPositions.set(i, i);
+            }
+            
+            // Pola 10-19 w drugim rzędzie
+            for (let i = 10; i <= 19; i++) {
+                fieldPositions.set(i, cols + (i - 10));
+            }
+            
+            // Pola 20-29 w trzecim rzędzie
+            for (let i = 20; i <= 29; i++) {
+                fieldPositions.set(i, 2 * cols + (i - 20));
+            }
+            
+            // Pola 30-39 w czwartym rzędzie
+            for (let i = 30; i <= 39; i++) {
+                fieldPositions.set(i, 3 * cols + (i - 30));
+            }
+            if (fieldCount > 40) {
+              // Pola 40-49 w piątym rzędzie
+            for (let i = 40; i <= fieldCount; i++) {
+                fieldPositions.set(i, 4 * cols + (i - 40));
+            }
+            if (fieldCount > 50) {
+              // Pola 50-59 w szóstym rzędzie
+            for (let i = 50; i <= fieldCount; i++) {
+                fieldPositions.set(i, 5 * cols + (i - 50));
+            }
+            if (fieldCount > 60) {
+              // Pola 60-68 w siódmym rzędzie
+            for (let i = 60; i <= fieldCount; i++) {
+                fieldPositions.set(i, 6 * cols + (i - 60));
+            }
+            }
+            }
+            }
+            
+            
+            
+            
+            
+            // KONIEC w siódmym rzędzie, na prawej stronie
+            fieldPositions.set(totalFields - 1, fieldCount + 1);
+            
+            // Stwórz wszystkie pola siatki
+            for (let i = 0; i < rows * cols; i++) {
+                const field = document.createElement('div');
+                field.className = 'field';
+                
+                // Znajdź które pole numerowane odpowiada tej pozycji
+                let fieldNumber = -1;
+                for (let [num, pos] of fieldPositions) {
+                    if (pos === i) {
+                        fieldNumber = num;
+                        break;
+                    }
+                }
+                
+                if (fieldNumber !== -1) {
+                    if (fieldNumber === 0) {
+                        // Pole START
+                        field.className += ' start-field';
+                        field.textContent = 'START';
+                        // Dodaj obsługę drop dla pola START
+                        field.addEventListener('dragover', handleDragOver);
+                        field.addEventListener('drop', (e) => handleDrop(e, fieldNumber, field));
+                    } else if (fieldNumber === totalFields - 1) {
+                        // Pole KONIEC
+                        field.className += ' end-field';
+                        field.textContent = 'KONIEC';
+                        // Dodaj obsługę drop dla pola KONIEC
+                        field.addEventListener('dragover', handleDragOver);
+                        field.addEventListener('drop', (e) => handleDrop(e, fieldNumber, field));
+                    } else {
+                        // Pole numerowane
+                        field.className += ' interactive';
+                        field.textContent = fieldNumber;
+                        
+                        // Co drugie pole to pole zadania
+                        if (fieldNumber % 2 === 0) {
+                            field.classList.add('task-field');
+                            field.onclick = () => handleTaskField(fieldNumber, field);
+                            
+                            // Dodaj tooltip dla pola zadania
+                            const tooltip = document.createElement('div');
+                            tooltip.className = 'tooltip';
+                            tooltip.textContent = 'Zadanie:\n(kliknij aby dodać)';
+                            field.appendChild(tooltip);
+                        } else {
+                            field.onclick = () => fieldClick(fieldNumber);
+                        }
+                        
+                        // Dodaj obsługę drop dla wszystkich pól
+                        field.addEventListener('dragover', handleDragOver);
+                        field.addEventListener('drop', (e) => handleDrop(e, fieldNumber, field));
+                    }
+                } else {
+                    // Puste pole
+                    field.style.visibility = 'hidden';
+                }
+                
+                board.appendChild(field);
+            }
+        }
+
+        function generateZPath(rows, cols, totalFields) {
+            const path = [];
+            let currentField = 0;
+            
+            // START w lewym górnym rogu (pozycja 0)
+            path.push(0);
+            currentField++;
+            
+            // Pierwsza linia - w prawo
+            for (let col = 1; col < cols && currentField < totalFields - 1; col++) {
+                path.push(col);
+                currentField++;
+            }
+            
+            // Środkowe linie - układ zygzakowaty
+            for (let row = 1; row < rows - 1 && currentField < totalFields - 1; row++) {
+                if (row % 2 === 1) {
+                    // Nieparzyste wiersze - skos w lewo
+                    const startCol = cols - 1 - (row - 1);
+                    const endCol = Math.max(0, startCol - (cols - 1));
+                    
+                    for (let col = startCol; col >= endCol && currentField < totalFields - 1; col--) {
+                        if (col >= 0 && col < cols) {
+                            path.push(row * cols + col);
+                            currentField++;
+                        }
+                    }
+                } else {
+                    // Parzyste wiersze - w prawo
+                    const startCol = row - 1;
+                    const endCol = Math.min(cols - 1, startCol + (cols - 1));
+                    
+                    for (let col = startCol; col <= endCol && currentField < totalFields - 1; col++) {
+                        if (col >= 0 && col < cols) {
+                            path.push(row * cols + col);
+                            currentField++;
+                        }
+                    }
+                }
+            }
+            
+            // Ostatnia linia - do prawego dolnego rogu
+            if (currentField < totalFields - 1) {
+                const lastRow = rows - 1;
+                for (let col = 0; col < cols - 1 && currentField < totalFields - 1; col++) {
+                    path.push(lastRow * cols + col);
+                    currentField++;
+                }
+            }
+            
+            // KONIEC w prawym dolnym rogu
+            path.push((rows * cols) - 1);
+            
+            return path;
+        }
+
+        // Przechowywanie zadań
+        const tasks = new Map();
+
+        function fieldClick(fieldNumber) {
+            alert(`Kliknięto pole numer ${fieldNumber}`);
+        }
+
+        function handleTaskField(fieldNumber, fieldElement) {
+            // Sprawdź czy już istnieje input
+            if (fieldElement.querySelector('.task-input')) {
+                return;
+            }
+
+            // Stwórz input
+            const input = document.createElement('input');
+            input.className = 'task-input';
+            input.type = 'text';
+            input.placeholder = 'Wpisz zadanie...';
+            input.value = tasks.get(fieldNumber) || '';
+
+            // Obsługa Enter
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    const taskText = input.value.trim();
+                    if (taskText) {
+                        tasks.set(fieldNumber, taskText);
+                        
+                        // Zaktualizuj tooltip
+                        const tooltip = fieldElement.querySelector('.tooltip');
+                        tooltip.textContent = `Zadanie:\n${taskText}`;
+                    } else {
+                        tasks.delete(fieldNumber);
+                        const tooltip = fieldElement.querySelector('.tooltip');
+                        tooltip.textContent = 'Zadanie:\n(kliknij aby dodać)';
+                    }
+                    
+                    // Usuń input
+                    input.remove();
+                }
+            });
+
+            // Obsługa utraty fokusa
+            input.addEventListener('blur', () => {
+                const taskText = input.value.trim();
+                if (taskText) {
+                    tasks.set(fieldNumber, taskText);
+                    
+                    // Zaktualizuj tooltip
+                    const tooltip = fieldElement.querySelector('.tooltip');
+                    tooltip.textContent = `Zadanie:\n${taskText}`;
+                } else {
+                    tasks.delete(fieldNumber);
+                    const tooltip = fieldElement.querySelector('.tooltip');
+                    tooltip.textContent = 'Zadanie:\n(kliknij aby dodać)';
+                }
+                
+                // Usuń input
+                input.remove();
+            });
+
+            // Dodaj input do pola i ustaw fokus
+            fieldElement.appendChild(input);
+            input.focus();
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        }
+
+        function handleDrop(e, fieldNumber, fieldElement) {
+            e.preventDefault();
+            
+            if (!draggedPiece) return;
+            
+            // Sprawdź ile pionków już jest na polu
+            const existingPieces = fieldElement.querySelectorAll('.piece-on-field');
+            if (existingPieces.length >= 5) {
+                return; // Nie pozwól na dodanie więcej niż 5 pionków
+            }
+            
+            const pieceId = draggedPiece.id || draggedPiece.dataset?.pieceId;
+            const pieceColor = draggedPiece.style.backgroundColor;
+            
+            // Jeśli pionek jest przeciągany z boku (z piecesContainer)
+            if (draggedPiece.parentElement && draggedPiece.parentElement.id === 'piecesContainer') {
+                // Ukryj pionek z boku
+                draggedPiece.style.display = 'none';
+            } else {
+                // Jeśli pionek jest przeciągany z innego pola, usuń go stamtąd
+                const previousField = piecePositions.get(pieceId);
+                if (previousField && previousField !== fieldElement) {
+                    const prevPieces = previousField.querySelectorAll('.piece-on-field');
+                    for (let piece of prevPieces) {
+                        if (piece.dataset.pieceId === pieceId) {
+                            piece.remove();
+                            // Przearanżuj pozostałe pionki na poprzednim polu
+                            rearrangePiecesOnField(previousField);
+                            break;
+                        }
+                    }
+                }
+            }
+            
+            // Dodaj pionek na nowe pole
+            const pieceOnField = document.createElement('div');
+            pieceOnField.className = 'piece-on-field';
+            pieceOnField.style.backgroundColor = pieceColor;
+            pieceOnField.dataset.pieceId = pieceId;
+            pieceOnField.draggable = true;
+            
+            // Pozycjonowanie pionków na polu (maksymalnie 5)
+            const pieceCount = existingPieces.length;
+            const positions = [
+                { top: '50%', left: '50%' }, // środek
+                { top: '25%', left: '25%' }, // lewy górny
+                { top: '25%', left: '75%' }, // prawy górny
+                { top: '75%', left: '25%' }, // lewy dolny
+                { top: '75%', left: '75%' }  // prawy dolny
+            ];
+            
+            const pos = positions[pieceCount];
+            pieceOnField.style.top = pos.top;
+            pieceOnField.style.left = pos.left;
+            
+            // Obsługa przeciągania pionka na polu
+            pieceOnField.addEventListener('dragstart', (e) => {
+                draggedPiece = pieceOnField;
+                pieceOnField.classList.add('dragging');
+                e.dataTransfer.effectAllowed = 'move';
+            });
+            
+            pieceOnField.addEventListener('dragend', (e) => {
+                pieceOnField.classList.remove('dragging');
+            });
+            
+            fieldElement.appendChild(pieceOnField);
+            
+            // Zapisz pozycję
+            piecePositions.set(pieceId, fieldElement);
+            
+            // Sprawdź czy to pole KONIEC
+            if (fieldElement.classList.contains('end-field')) {
+                triggerFireworks();
+            }
+        }
+
+        function handlePiecesContainerDrop(e) {
+            e.preventDefault();
+            
+            if (!draggedPiece) return;
+            
+            const pieceId = draggedPiece.id || draggedPiece.dataset?.pieceId;
+            
+            // Jeśli pionek jest przeciągany z pola na planszy
+            if (draggedPiece.classList.contains('piece-on-field')) {
+                // Usuń pionek z pola
+                const currentField = piecePositions.get(pieceId);
+                if (currentField) {
+                    draggedPiece.remove();
+                    // Przearanżuj pozostałe pionki na polu
+                    rearrangePiecesOnField(currentField);
+                    // Usuń z mapy pozycji
+                    piecePositions.delete(pieceId);
+                }
+                
+                // Pokaż oryginalny pionek z boku
+                const originalPiece = document.getElementById(pieceId);
+                if (originalPiece) {
+                    originalPiece.style.display = 'block';
+                }
+            }
+        }
+
+        function handlePiecesContainerDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        }
+
+        function rearrangePiecesOnField(fieldElement) {
+            const pieces = fieldElement.querySelectorAll('.piece-on-field');
+            const positions = [
+                { top: '50%', left: '50%' }, // środek
+                { top: '25%', left: '25%' }, // lewy górny
+                { top: '25%', left: '75%' }, // prawy górny
+                { top: '75%', left: '25%' }, // lewy dolny
+                { top: '75%', left: '75%' }  // prawy dolny
+            ];
+            
+            pieces.forEach((piece, index) => {
+                if (index < positions.length) {
+                    const pos = positions[index];
+                    piece.style.top = pos.top;
+                    piece.style.left = pos.left;
+                }
+            });
+        }
+
+        function triggerFireworks() {
+            const fireworksContainer = document.getElementById('fireworks');
+            
+            // Czyść poprzednie efekty
+            fireworksContainer.innerHTML = '';
+            
+            // Stwórz fajerwerki
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const firework = document.createElement('div');
+                    firework.className = 'firework';
+                    firework.style.left = Math.random() * 100 + 'vw';
+                    firework.style.top = Math.random() * 100 + 'vh';
+                    firework.style.backgroundColor = pieceColors[Math.floor(Math.random() * pieceColors.length)];
+                    fireworksContainer.appendChild(firework);
+                    
+                    // Usuń po animacji
+                    setTimeout(() => {
+                        firework.remove();
+                    }, 1000);
+                }, i * 50);
+            }
+            
+            // Stwórz konfetti
+            for (let i = 0; i < 100; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + 'vw';
+                    confetti.style.top = '-10px';
+                    confetti.style.backgroundColor = pieceColors[Math.floor(Math.random() * pieceColors.length)];
+                    confetti.style.transform = `rotateZ(${Math.random() * 360}deg)`;
+                    fireworksContainer.appendChild(confetti);
+                    
+                    // Usuń po animacji
+                    setTimeout(() => {
+                        confetti.remove();
+                    }, 3000);
+                }, i * 30);
+            }
+        }
+
+        let isRolling = false;
+        let isSpecialRolling = false;
+        let specialDiceClicked = false;
+
+        const specialDiceTexts = {
+            1: "Przejdź o 1 pole dalej",
+            2: "Przejdź o 2 pola dalej", 
+            3: "Rzuć kostką drugi raz",
+            4: "Przy kolejnym rzucie pomnóż wynik przez 2 (maksymalnie do 6 pól)",
+            5: "Przejdź o 1/2 obecnego rzutu zaokrągloną w górę",
+            6: "Rzuć kostką 2 razy i przesuń się o różnicę wyników"
+        };
+
+        function rollSpecialDice() {
+            if (isSpecialRolling) return;
+            
+            isSpecialRolling = true;
+            specialDiceClicked = true;
+            const dice = document.getElementById('specialDice');
+            const tooltip = document.getElementById('specialDiceTooltip');
+            
+            // Losuj liczbę od 1 do 6
+            const result = Math.floor(Math.random() * 6) + 1;
+            
+            // Oblicz końcową rotację na podstawie wyniku
+            const finalRotations = {
+                1: { x: 0, y: 0 },      // przód
+                2: { x: 0, y: 90 },     // prawo
+                3: { x: -90, y: 0 },    // góra
+                4: { x: 90, y: 0 },     // dół
+                5: { x: 0, y: -90 },    // lewo
+                6: { x: 0, y: 180 }     // tył
+            };
+            
+            const finalRot = finalRotations[result];
+            
+            // Dodaj pełne obroty do końcowej pozycji dla płynnej animacji
+            const totalRotX = 1080 + finalRot.x; // 3 pełne obroty + końcowa pozycja
+            const totalRotY = 1440 + finalRot.y; // 4 pełne obroty + końcowa pozycja
+            const totalRotZ = 720; // 2 pełne obroty
+            
+            // Ustaw końcową transformację
+            dice.style.transform = `rotateX(${totalRotX}deg) rotateY(${totalRotY}deg) rotateZ(${totalRotZ}deg)`;
+            dice.style.transition = 'transform 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+            
+            // Po zakończeniu animacji
+            setTimeout(() => {
+                // Usuń transition i ustaw prostą rotację bez pełnych obrotów
+                dice.style.transition = 'none';
+                dice.style.transform = `rotateX(${finalRot.x}deg) rotateY(${finalRot.y}deg) rotateZ(0deg)`;
+                
+                // Przywróć normalną transition po krótkim czasie
+                setTimeout(() => {
+                    dice.style.transition = 'transform 0.1s';
+                }, 50);
+                
+                // Zaktualizuj tooltip
+                tooltip.textContent = specialDiceTexts[result];
+                
+                // Pokaż wynik
+                setTimeout(() => {
+                    alert(`Specjalna kostka: ${specialDiceTexts[result]}`);
+                }, 300);
+                
+                isSpecialRolling = false;
+            }, 1200);
+        }
+
+        function rollDice() {
+            if (isRolling) return;
+            
+            isRolling = true;
+            const dice = document.getElementById('dice');
+            
+            // Losuj liczbę od 1 do 6
+            const result = Math.floor(Math.random() * 6) + 1;
+            
+            // Oblicz końcową rotację na podstawie wyniku
+            const finalRotations = {
+                1: { x: 0, y: 0 },      // przód
+                2: { x: 0, y: 90 },     // prawo
+                3: { x: -90, y: 0 },    // góra
+                4: { x: 90, y: 0 },     // dół
+                5: { x: 0, y: -90 },    // lewo
+                6: { x: 0, y: 180 }     // tył
+            };
+            
+            const finalRot = finalRotations[result];
+            
+            // Dodaj pełne obroty do końcowej pozycji dla płynnej animacji
+            const totalRotX = 1080 + finalRot.x; // 3 pełne obroty + końcowa pozycja
+            const totalRotY = 1440 + finalRot.y; // 4 pełne obroty + końcowa pozycja
+            const totalRotZ = 720; // 2 pełne obroty
+            
+            // Ustaw końcową transformację
+            dice.style.transform = `rotateX(${totalRotX}deg) rotateY(${totalRotY}deg) rotateZ(${totalRotZ}deg)`;
+            dice.style.transition = 'transform 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+            
+            // Po zakończeniu animacji
+            setTimeout(() => {
+                // Usuń transition i ustaw prostą rotację bez pełnych obrotów
+                dice.style.transition = 'none';
+                dice.style.transform = `rotateX(${finalRot.x}deg) rotateY(${finalRot.y}deg) rotateZ(0deg)`;
+                
+                // Przywróć normalną transition po krótkim czasie
+                setTimeout(() => {
+                    dice.style.transition = 'transform 0.1s';
+                }, 50);
+                
+                // Pokaż wynik
+                console.log(`Wyrzucono: ${result}`);
+                setTimeout(() => {
+                    alert(`Wyrzuciłeś: ${result}!`);
+                }, 300);
+                
+                isRolling = false;
+            }, 1200);
+        }
+
+        function goBack() {
+            document.getElementById('boardScreen').classList.remove('active');
+            document.getElementById('inputScreen').classList.add('active');
+            
+            // Wyczyść pozycje pionków
+            piecePositions.clear();
+            
+            // Zresetuj specjalną kostkę
+            specialDiceClicked = false;
+            const tooltip = document.getElementById('specialDiceTooltip');
+            if (tooltip) {
+                tooltip.textContent = 'Kliknij mnie!';
+            }
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9852445395dd5f09',t:'MTc1ODg4NDUyNC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
