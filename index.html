@@ -628,311 +628,64 @@
             e.target.classList.remove('dragging');
             draggedPiece = null;
         }
+function generateZBoard(fieldCount) {
+    const board = document.getElementById('gameBoard');
+    board.innerHTML = '';
 
-        function generateZBoard(fieldCount) {
-            const board = document.getElementById('gameBoard');
-            board.innerHTML = '';
-            
-            // Oblicz wymiary siatki - dla układu Z potrzebujemy prostokąta
-            const totalFields = fieldCount + 2; // +2 dla START i KONIEC
-            
-            // Dostosuj odstępy w zależności od liczby pól
-            let gap;
-            if (fieldCount >= 41 && fieldCount <= 68) {
-                gap = 0; // Bez odstępów dla 41-68 pól
-            } else if (fieldCount >= 40) {
-                gap = 3; // Blisko dla 40+ pól
+    const totalFields = fieldCount + 2; // START + KONIEC
+    const maxCols = 12; // no more than 12 per row
+    const cols = Math.min(totalFields, maxCols);
+    const rows = Math.ceil(totalFields / cols);
+
+    board.style.gap = '6px';
+    board.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+    board.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+
+    for (let i = 0; i < rows * cols; i++) {
+        const field = document.createElement('div');
+        field.className = 'field';
+
+        if (i < totalFields) {
+            if (i === 0) {
+                field.classList.add('start-field');
+                field.textContent = 'START';
+                field.addEventListener('dragover', handleDragOver);
+                field.addEventListener('drop', (e) => handleDrop(e, i, field));
+            } else if (i === totalFields - 1) {
+                field.classList.add('end-field');
+                field.textContent = 'KONIEC';
+                field.addEventListener('dragover', handleDragOver);
+                field.addEventListener('drop', (e) => handleDrop(e, i, field));
             } else {
-                gap = 6; // Normalny odstęp dla mniejszych plansz
-            }
-            board.style.gap = gap + 'px';
-            
-            // Specjalny układ dla plansz 41-68 pól
-            if (fieldCount >= 41 && fieldCount <= 68) {
-                generateRowBasedBoard(fieldCount, board);
-                return;
-            }
-            
-            // Oblicz optymalne wymiary siatki z uwzględnieniem proporcji 4:3 planszy
-            // Maksymalne wymiary przy polach 70x70px + gap
-            const fieldSize = 70 + gap;
-            const maxCols = Math.floor((1200 - 40) / fieldSize);
-            let maxRows = Math.floor((900 - 40) / fieldSize);
-            
-            let cols, rows;
-            
-            // Znajdź najlepsze wymiary, preferując szerokość (efekt Z)
-            if (totalFields <= maxCols) {
-                // Wszystkie pola w jednym rzędzie
-                cols = totalFields;
-                rows = 1;
-            } else {
-                // Oblicz optymalne wymiary z preferencją dla szerokości
-                const ratio = 4/3; // Proporcje planszy
-                cols = Math.min(maxCols, Math.ceil(Math.sqrt(totalFields * ratio)));
-                rows = Math.ceil(totalFields / cols);
-                
-                // Jeśli przekraczamy maksymalną wysokość, zwiększ szerokość
-                while (rows > maxRows && cols < maxCols) {
-                    cols++;
-                    rows = Math.ceil(totalFields / cols);
-                }
-                
-                // Upewnij się, że mamy wystarczająco miejsca
-                while (cols * rows < totalFields) {
-                    if (cols < maxCols) {
-                        cols++;
-                    } else {
-                        rows++;
-                    }
-                }
-            }
-            
-            // Ustaw siatkę CSS
-            board.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
-            board.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
-            
-            // Generuj ścieżkę w kształcie Z
-            const path = generateZPath(rows, cols, totalFields);
-            
-            // Stwórz wszystkie pola siatki
-            for (let i = 0; i < rows * cols; i++) {
-                const field = document.createElement('div');
-                field.className = 'field';
-                
-                const pathIndex = path.indexOf(i);
-                if (pathIndex !== -1) {
-                    if (pathIndex === 0) {
-                        // Pole START
-                        field.className += ' start-field';
-                        field.textContent = 'START';
-                        // Dodaj obsługę drop dla pola START
-                        field.addEventListener('dragover', handleDragOver);
-                        field.addEventListener('drop', (e) => handleDrop(e, pathIndex, field));
-                    } else if (pathIndex === totalFields - 1) {
-                        // Pole KONIEC
-                        field.className += ' end-field';
-                        field.textContent = 'KONIEC';
-                        // Dodaj obsługę drop dla pola KONIEC
-                        field.addEventListener('dragover', handleDragOver);
-                        field.addEventListener('drop', (e) => handleDrop(e, pathIndex, field));
-                    } else {
-                        // Pole numerowane
-                        field.className += ' interactive';
-                        field.textContent = pathIndex;
-                        
-                        // Co drugie pole to pole zadania
-                        if (pathIndex % 2 === 0) {
-                            field.classList.add('task-field');
-                            field.onclick = () => handleTaskField(pathIndex, field);
-                            
-                            // Dodaj tooltip dla pola zadania
-                            const tooltip = document.createElement('div');
-                            tooltip.className = 'tooltip';
-                            tooltip.textContent = 'Zadanie:\n(kliknij aby dodać)';
-                            field.appendChild(tooltip);
-                        } else {
-                            field.onclick = () => fieldClick(pathIndex);
-                        }
-                        
-                        // Dodaj obsługę drop dla wszystkich pól
-                        field.addEventListener('dragover', handleDragOver);
-                        field.addEventListener('drop', (e) => handleDrop(e, pathIndex, field));
-                    }
+                field.classList.add('interactive');
+                field.textContent = i;
+
+                if (i % 2 === 0) {
+                    field.classList.add('task-field');
+                    field.onclick = () => handleTaskField(i, field);
+
+                    const tooltip = document.createElement('div');
+                    tooltip.className = 'tooltip';
+                    tooltip.textContent = 'Zadanie:\n(kliknij aby dodać)';
+                    field.appendChild(tooltip);
                 } else {
-                    // Puste pole
-                    field.style.visibility = 'hidden';
+                    field.onclick = () => fieldClick(i);
                 }
-                
-                board.appendChild(field);
+
+                field.addEventListener('dragover', handleDragOver);
+                field.addEventListener('drop', (e) => handleDrop(e, i, field));
             }
+        } else {
+            field.style.visibility = 'hidden';
         }
 
-        function generateRowBasedBoard(fieldCount, board) {
-            // Dla plansz 41-68: START, pola 1-9, 10-19, 20-29, 30-39, 40-49, 50-59, 60-68, KONIEC
-            const totalFields = fieldCount + 2;
-            
-            // Oblicz liczbę kolumn (maksymalnie 10 dla rzędów numerowanych)
-            const cols = 10;
-            const rows = 9; // START + 7 rzędów po 10 + rząd z pozostałymi + KONIEC
-            
-            board.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
-            board.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
-            
-            // Stwórz mapę pozycji dla każdego pola
-            const fieldPositions = new Map();
-            
-            // START w pierwszym rzędzie, pierwsza pozycja
-            fieldPositions.set(0, 0);
-            
-            // Pola 1-9 w pierwszym rzędzie
-            for (let i = 1; i <= 9; i++) {
-                fieldPositions.set(i, i);
-            }
-            
-            // Pola 10-19 w drugim rzędzie
-            for (let i = 10; i <= 19; i++) {
-                fieldPositions.set(i, cols + (i - 10));
-            }
-            
-            // Pola 20-29 w trzecim rzędzie
-            for (let i = 20; i <= 29; i++) {
-                fieldPositions.set(i, 2 * cols + (i - 20));
-            }
-            
-            // Pola 30-39 w czwartym rzędzie
-            for (let i = 30; i <= 39; i++) {
-                fieldPositions.set(i, 3 * cols + (i - 30));
-            }
-            if (fieldCount > 40) {
-              // Pola 40-49 w piątym rzędzie
-            for (let i = 40; i <= fieldCount; i++) {
-                fieldPositions.set(i, 4 * cols + (i - 40));
-            }
-            if (fieldCount > 50) {
-              // Pola 50-59 w szóstym rzędzie
-            for (let i = 50; i <= fieldCount; i++) {
-                fieldPositions.set(i, 5 * cols + (i - 50));
-            }
-            if (fieldCount > 60) {
-              // Pola 60-68 w siódmym rzędzie
-            for (let i = 60; i <= fieldCount; i++) {
-                fieldPositions.set(i, 6 * cols + (i - 60));
-            }
-            }
-            }
-            }
-            
-            
-            
-            
-            
-            // KONIEC w siódmym rzędzie, na prawej stronie
-            fieldPositions.set(totalFields - 1, fieldCount + 1);
-            
-            // Stwórz wszystkie pola siatki
-            for (let i = 0; i < rows * cols; i++) {
-                const field = document.createElement('div');
-                field.className = 'field';
-                
-                // Znajdź które pole numerowane odpowiada tej pozycji
-                let fieldNumber = -1;
-                for (let [num, pos] of fieldPositions) {
-                    if (pos === i) {
-                        fieldNumber = num;
-                        break;
-                    }
-                }
-                
-                if (fieldNumber !== -1) {
-                    if (fieldNumber === 0) {
-                        // Pole START
-                        field.className += ' start-field';
-                        field.textContent = 'START';
-                        // Dodaj obsługę drop dla pola START
-                        field.addEventListener('dragover', handleDragOver);
-                        field.addEventListener('drop', (e) => handleDrop(e, fieldNumber, field));
-                    } else if (fieldNumber === totalFields - 1) {
-                        // Pole KONIEC
-                        field.className += ' end-field';
-                        field.textContent = 'KONIEC';
-                        // Dodaj obsługę drop dla pola KONIEC
-                        field.addEventListener('dragover', handleDragOver);
-                        field.addEventListener('drop', (e) => handleDrop(e, fieldNumber, field));
-                    } else {
-                        // Pole numerowane
-                        field.className += ' interactive';
-                        field.textContent = fieldNumber;
-                        
-                        // Co drugie pole to pole zadania
-                        if (fieldNumber % 2 === 0) {
-                            field.classList.add('task-field');
-                            field.onclick = () => handleTaskField(fieldNumber, field);
-                            
-                            // Dodaj tooltip dla pola zadania
-                            const tooltip = document.createElement('div');
-                            tooltip.className = 'tooltip';
-                            tooltip.textContent = 'Zadanie:\n(kliknij aby dodać)';
-                            field.appendChild(tooltip);
-                        } else {
-                            field.onclick = () => fieldClick(fieldNumber);
-                        }
-                        
-                        // Dodaj obsługę drop dla wszystkich pól
-                        field.addEventListener('dragover', handleDragOver);
-                        field.addEventListener('drop', (e) => handleDrop(e, fieldNumber, field));
-                    }
-                } else {
-                    // Puste pole
-                    field.style.visibility = 'hidden';
-                }
-                
-                board.appendChild(field);
-            }
-        }
+        board.appendChild(field);
+    }
+}
 
-        function generateZPath(rows, cols, totalFields) {
-            const path = [];
-            let currentField = 0;
-            
-            // START w lewym górnym rogu (pozycja 0)
-            path.push(0);
-            currentField++;
-            
-            // Pierwsza linia - w prawo
-            for (let col = 1; col < cols && currentField < totalFields - 1; col++) {
-                path.push(col);
-                currentField++;
-            }
-            
-            // Środkowe linie - układ zygzakowaty
-            for (let row = 1; row < rows - 1 && currentField < totalFields - 1; row++) {
-                if (row % 2 === 1) {
-                    // Nieparzyste wiersze - skos w lewo
-                    const startCol = cols - 1 - (row - 1);
-                    const endCol = Math.max(0, startCol - (cols - 1));
-                    
-                    for (let col = startCol; col >= endCol && currentField < totalFields - 1; col--) {
-                        if (col >= 0 && col < cols) {
-                            path.push(row * cols + col);
-                            currentField++;
-                        }
-                    }
-                } else {
-                    // Parzyste wiersze - w prawo
-                    const startCol = row - 1;
-                    const endCol = Math.min(cols - 1, startCol + (cols - 1));
-                    
-                    for (let col = startCol; col <= endCol && currentField < totalFields - 1; col++) {
-                        if (col >= 0 && col < cols) {
-                            path.push(row * cols + col);
-                            currentField++;
-                        }
-                    }
-                }
-            }
-            
-            // Ostatnia linia - do prawego dolnego rogu
-            if (currentField < totalFields - 1) {
-                const lastRow = rows - 1;
-                for (let col = 0; col < cols - 1 && currentField < totalFields - 1; col++) {
-                    path.push(lastRow * cols + col);
-                    currentField++;
-                }
-            }
-            
-            // KONIEC w prawym dolnym rogu
-            path.push((rows * cols) - 1);
-            
-            return path;
-        }
 
         // Przechowywanie zadań
         const tasks = new Map();
-
-        function fieldClick(fieldNumber) {
-            alert(`Kliknięto pole numer ${fieldNumber}`);
-        }
 
         function handleTaskField(fieldNumber, fieldElement) {
             // Sprawdź czy już istnieje input
@@ -998,132 +751,136 @@
         }
 
         function handleDrop(e, fieldNumber, fieldElement) {
-            e.preventDefault();
-            
-            if (!draggedPiece) return;
-            
-            // Sprawdź ile pionków już jest na polu
-            const existingPieces = fieldElement.querySelectorAll('.piece-on-field');
-            if (existingPieces.length >= 5) {
-                return; // Nie pozwól na dodanie więcej niż 5 pionków
-            }
-            
-            const pieceId = draggedPiece.id || draggedPiece.dataset?.pieceId;
-            const pieceColor = draggedPiece.style.backgroundColor;
-            
-            // Jeśli pionek jest przeciągany z boku (z piecesContainer)
-            if (draggedPiece.parentElement && draggedPiece.parentElement.id === 'piecesContainer') {
-                // Ukryj pionek z boku
-                draggedPiece.style.display = 'none';
-            } else {
-                // Jeśli pionek jest przeciągany z innego pola, usuń go stamtąd
-                const previousField = piecePositions.get(pieceId);
-                if (previousField && previousField !== fieldElement) {
-                    const prevPieces = previousField.querySelectorAll('.piece-on-field');
-                    for (let piece of prevPieces) {
-                        if (piece.dataset.pieceId === pieceId) {
-                            piece.remove();
-                            // Przearanżuj pozostałe pionki na poprzednim polu
-                            rearrangePiecesOnField(previousField);
-                            break;
-                        }
-                    }
+    e.preventDefault();
+
+    if (!draggedPiece) return;
+
+    // Sprawdź ile pionków już jest na polu
+    const existingPieces = fieldElement.querySelectorAll('.piece-on-field');
+    if (existingPieces.length >= 5) {
+        return; // Nie pozwól na dodanie więcej niż 6 pionków
+    }
+
+    const pieceId = draggedPiece.id || draggedPiece.dataset?.pieceId;
+    const pieceColor = draggedPiece.style.backgroundColor;
+
+    // Sprawdź, czy ten kolor już istnieje na tym polu
+    for (let piece of existingPieces) {
+        if (piece.style.backgroundColor === pieceColor) {
+            return; // Nie pozwól na duplikat koloru
+        }
+    }
+
+    // Jeśli pionek jest przeciągany z boku (z piecesContainer)
+    if (draggedPiece.parentElement && draggedPiece.parentElement.id === 'piecesContainer') {
+        // Ukryj pionek z boku
+        draggedPiece.style.display = 'none';
+    } else {
+        // Jeśli pionek jest przeciągany z innego pola, usuń go stamtąd
+        const previousField = piecePositions.get(pieceId);
+        if (previousField && previousField !== fieldElement) {
+            const prevPieces = previousField.querySelectorAll('.piece-on-field');
+            for (let piece of prevPieces) {
+                if (piece.dataset.pieceId === pieceId) {
+                    piece.remove();
+                    rearrangePiecesOnField(previousField);
+                    break;
                 }
             }
-            
-            // Dodaj pionek na nowe pole
-            const pieceOnField = document.createElement('div');
-            pieceOnField.className = 'piece-on-field';
-            pieceOnField.style.backgroundColor = pieceColor;
-            pieceOnField.dataset.pieceId = pieceId;
-            pieceOnField.draggable = true;
-            
-            // Pozycjonowanie pionków na polu (maksymalnie 5)
-            const pieceCount = existingPieces.length;
-            const positions = [
-                { top: '50%', left: '50%' }, // środek
-                { top: '25%', left: '25%' }, // lewy górny
-                { top: '25%', left: '75%' }, // prawy górny
-                { top: '75%', left: '25%' }, // lewy dolny
-                { top: '75%', left: '75%' }  // prawy dolny
-            ];
-            
-            const pos = positions[pieceCount];
-            pieceOnField.style.top = pos.top;
-            pieceOnField.style.left = pos.left;
-            
-            // Obsługa przeciągania pionka na polu
-            pieceOnField.addEventListener('dragstart', (e) => {
-                draggedPiece = pieceOnField;
-                pieceOnField.classList.add('dragging');
-                e.dataTransfer.effectAllowed = 'move';
-            });
-            
-            pieceOnField.addEventListener('dragend', (e) => {
-                pieceOnField.classList.remove('dragging');
-            });
-            
-            fieldElement.appendChild(pieceOnField);
-            
-            // Zapisz pozycję
-            piecePositions.set(pieceId, fieldElement);
-            
-            // Sprawdź czy to pole KONIEC
-            if (fieldElement.classList.contains('end-field')) {
-                triggerFireworks();
-            }
+        }
+    }
+
+    // Dodaj pionek na nowe pole
+    const pieceOnField = document.createElement('div');
+    pieceOnField.className = 'piece-on-field';
+    pieceOnField.style.backgroundColor = pieceColor;
+    pieceOnField.dataset.pieceId = pieceId;
+    pieceOnField.draggable = true;
+
+    // Pozycjonowanie pionków na polu (maksymalnie 6)
+    const pieceCount = existingPieces.length;
+    const positions = [
+        { top: '50%', left: '50%' }, // środek
+        { top: '25%', left: '25%' }, // lewy górny
+        { top: '25%', left: '75%' }, // prawy górny
+        { top: '75%', left: '25%' }, // lewy dolny
+        { top: '75%', left: '75%' }, // prawy dolny
+        { top: '50%', left: '85%' }  // dodatkowa pozycja (prawa środkowa)
+    ];
+
+    const pos = positions[pieceCount];
+    pieceOnField.style.top = pos.top;
+    pieceOnField.style.left = pos.left;
+
+    // Obsługa przeciągania pionka na polu
+    pieceOnField.addEventListener('dragstart', (e) => {
+        draggedPiece = pieceOnField;
+        pieceOnField.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+    });
+
+    pieceOnField.addEventListener('dragend', (e) => {
+        pieceOnField.classList.remove('dragging');
+    });
+
+    fieldElement.appendChild(pieceOnField);
+
+    // Zapisz pozycję
+    piecePositions.set(pieceId, fieldElement);
+
+    // Sprawdź czy to pole KONIEC
+    if (fieldElement.classList.contains('end-field')) {
+        triggerFireworks();
+    }
+}
+
+function handlePiecesContainerDrop(e) {
+    e.preventDefault();
+
+    if (!draggedPiece) return;
+
+    const pieceId = draggedPiece.id || draggedPiece.dataset?.pieceId;
+
+    if (draggedPiece.classList.contains('piece-on-field')) {
+        const currentField = piecePositions.get(pieceId);
+        if (currentField) {
+            draggedPiece.remove();
+            rearrangePiecesOnField(currentField);
+            piecePositions.delete(pieceId);
         }
 
-        function handlePiecesContainerDrop(e) {
-            e.preventDefault();
-            
-            if (!draggedPiece) return;
-            
-            const pieceId = draggedPiece.id || draggedPiece.dataset?.pieceId;
-            
-            // Jeśli pionek jest przeciągany z pola na planszy
-            if (draggedPiece.classList.contains('piece-on-field')) {
-                // Usuń pionek z pola
-                const currentField = piecePositions.get(pieceId);
-                if (currentField) {
-                    draggedPiece.remove();
-                    // Przearanżuj pozostałe pionki na polu
-                    rearrangePiecesOnField(currentField);
-                    // Usuń z mapy pozycji
-                    piecePositions.delete(pieceId);
-                }
-                
-                // Pokaż oryginalny pionek z boku
-                const originalPiece = document.getElementById(pieceId);
-                if (originalPiece) {
-                    originalPiece.style.display = 'block';
-                }
-            }
+        const originalPiece = document.getElementById(pieceId);
+        if (originalPiece) {
+            originalPiece.style.display = 'block';
         }
+    }
+}
 
-        function handlePiecesContainerDragOver(e) {
-            e.preventDefault();
-            e.dataTransfer.dropEffect = 'move';
-        }
+function handlePiecesContainerDragOver(e) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+}
 
-        function rearrangePiecesOnField(fieldElement) {
-            const pieces = fieldElement.querySelectorAll('.piece-on-field');
-            const positions = [
-                { top: '50%', left: '50%' }, // środek
-                { top: '25%', left: '25%' }, // lewy górny
-                { top: '25%', left: '75%' }, // prawy górny
-                { top: '75%', left: '25%' }, // lewy dolny
-                { top: '75%', left: '75%' }  // prawy dolny
-            ];
-            
-            pieces.forEach((piece, index) => {
-                if (index < positions.length) {
-                    const pos = positions[index];
-                    piece.style.top = pos.top;
-                    piece.style.left = pos.left;
-                }
-            });
+function rearrangePiecesOnField(fieldElement) {
+    const pieces = fieldElement.querySelectorAll('.piece-on-field');
+    const positions = [
+        { top: '50%', left: '50%' },
+        { top: '25%', left: '25%' },
+        { top: '25%', left: '75%' },
+        { top: '75%', left: '25%' },
+        { top: '75%', left: '75%' },
+        { top: '50%', left: '85%' }
+    ];
+
+    pieces.forEach((piece, index) => {
+        if (index < positions.length) {
+            const pos = positions[index];
+            piece.style.top = pos.top;
+            piece.style.left = pos.left;
         }
+    });
+}
+
 
         function triggerFireworks() {
             const fireworksContainer = document.getElementById('fireworks');
@@ -1176,7 +933,7 @@
             2: "Przejdź o 2 pola dalej", 
             3: "Rzuć kostką drugi raz",
             4: "Przy kolejnym rzucie pomnóż wynik przez 2 (maksymalnie do 6 pól)",
-            5: "Przejdź o 1/2 obecnego rzutu zaokrągloną w górę",
+            5: "Przejdź o połowę cyfry jedności pola, na którym stoisz",
             6: "Rzuć kostką 2 razy i przesuń się o różnicę wyników"
         };
 
@@ -1226,11 +983,6 @@
                 // Zaktualizuj tooltip
                 tooltip.textContent = specialDiceTexts[result];
                 
-                // Pokaż wynik
-                setTimeout(() => {
-                    alert(`Specjalna kostka: ${specialDiceTexts[result]}`);
-                }, 300);
-                
                 isSpecialRolling = false;
             }, 1200);
         }
@@ -1278,9 +1030,6 @@
                 
                 // Pokaż wynik
                 console.log(`Wyrzucono: ${result}`);
-                setTimeout(() => {
-                    alert(`Wyrzuciłeś: ${result}!`);
-                }, 300);
                 
                 isRolling = false;
             }, 1200);
@@ -1295,10 +1044,6 @@
             
             // Zresetuj specjalną kostkę
             specialDiceClicked = false;
-            const tooltip = document.getElementById('specialDiceTooltip');
-            if (tooltip) {
-                tooltip.textContent = 'Kliknij mnie!';
-            }
         }
     </script>
 <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9852445395dd5f09',t:'MTc1ODg4NDUyNC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
